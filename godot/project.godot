@@ -1,0 +1,20 @@
+config_version=5
+
+[application]
+
+config/name="Sprite Baker Demo"
+run/main_scene="res://demo/demo.tscn"
+config/features=PackedStringArray("4.5")
+
+[display]
+
+window/size/viewport_width=960
+window/size/viewport_height=540
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/sprite_baker/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
