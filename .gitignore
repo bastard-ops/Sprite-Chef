@@ -4,3 +4,4 @@ __pycache__/
 *.dll
 out/
 godot/.godot/
+.bake_cache.json

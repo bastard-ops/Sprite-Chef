@@ -46,10 +46,10 @@ func _load() -> void:
 	anchor = Vector2(meta.anchor_px[0], meta.anchor_px[1])
 	directions = int(meta.directions)
 	columns = int(meta.columns)
-	# Enable "Mipmaps > Generate" on the colour sheet import for zoomed-out views,
-	# then switch this to TEXTURE_FILTER_LINEAR_WITH_MIPMAPS. The baker bleeds colour
-	# into transparent pixels so mipmaps keep clean edges.
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# `python -m spritebaker bake` writes .import files that generate mipmaps for the
+	# colour sheet only. The baker bleeds colour into transparent pixels so mipmaps
+	# keep clean edges. The position/normal sheets are sampled unfiltered in the shader.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var mat := ShaderMaterial.new()
 	mat.shader = DAMAGE_SHADER
 	mat.set_shader_parameter("pos_tex", pos_texture)

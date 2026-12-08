@@ -2,7 +2,7 @@
 name = "spritebaker"
 version = "0.1.0"
 description = "Offline analytic-solid ray tracer that bakes RTS direction sprite sheets"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["numpy", "Pillow"]
 
 [tool.setuptools]
@@ -10,3 +10,6 @@ packages = ["spritebaker"]
 
 [tool.setuptools.package-data]
 spritebaker = ["../csrc/tracer.c"]
+
+[project.scripts]
+spritebaker = "spritebaker.__main__:main"

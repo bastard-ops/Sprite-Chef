@@ -18,7 +18,7 @@
  ],
  "heading": "frame i faces i*360/directions deg; 0 = screen right, clockwise (Godot Vector2.angle)",
  "ppm": 14,
- "elevation": 38.0,
+ "elevation": 38,
  "pos_bounds": [
   [
    -2.97,
