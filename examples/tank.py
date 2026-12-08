@@ -299,16 +299,12 @@ def main(out_dir="out/tank", quick=False):
     # wrecks: separate geometry, broken up, 16 directions
     full = build_hull()
     full.merge(turret)
+    turret_parts = [p for p in dict.fromkeys(s.part for s in turret.shapes)]
     for kind in ("burnt", "blown", "tracks_off"):
-        removed = ("gun",) if kind == "blown" else ()
-        w = full.wrecked(kind, seed=3, remove_parts=removed)
-        if kind == "blown":  # the turret is thrown off to one side
-            tur = [s for s in w.shapes if s.part in ("turret", "mantlet", "cupola", "sight", "loader", "basket", "smoke")]
-            rest = [s for s in w.shapes if s.part not in ("turret", "mantlet", "cupola", "sight", "loader", "basket", "smoke")]
-            import numpy as np
-            R = rot(yaw=40, roll=-30)
-            c = np.array(TURRET_RING)
-            w.shapes = rest + [s.transformed(np.eye(3), -c).transformed(R, c + np.array([-1.2, 2.6, -1.0])) for s in tur]
+        if kind == "blown":  # the turret is thrown off to one side, the gun torn away
+            w = full.wrecked(kind, seed=3, remove_parts=("gun", "antenna"), rigid=turret_parts, throw=(-1.6, 2.9, 40, -25))
+        else:
+            w = full.wrecked(kind, seed=3, rigid=turret_parts)
         weather = Weather(burn=0.85 if kind != "tracks_off" else 0.45, dirt=0.6, edge_wear=0.2, rain=0.1)
         bake(w, out, f"tank_wreck_{kind}", directions=16, cam=cam, quality=q, weather=weather)
     print(f"total: {time.time() - t:.1f}s")

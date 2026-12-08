@@ -370,43 +370,76 @@ class Model:
         return len(self.shapes)
 
     # ------------------------------------------------------------------ wrecks
-    def wrecked(self, kind: str = "burnt", seed: int = 1, remove_parts: Iterable[str] = ()) -> "Model":
+    def wrecked(self, kind: str = "burnt", seed: int = 1, remove_parts: Iterable[str] = (),
+                rigid: Iterable[str] = (), throw: tuple | None = None) -> "Model":
         """Break the model up into a wreck. kinds: 'burnt', 'blown', 'tracks_off'.
 
-        Works per part: each part gets a random rigid displacement scaled by how
-        violent the wreck kind is; some loose parts are dropped.
+        Parts are moved as rigid pieces (mirrored pairs, e.g. the left and right
+        track, move separately). Parts named in `rigid` move together as one
+        piece (e.g. everything in the turret); `throw` = (dx, dy, yaw, roll)
+        throws that piece off instead of jittering it. Every piece is settled so
+        it rests on the ground and nothing floats.
         """
         rng = np.random.default_rng(seed)
-        cfg = {"burnt": (0.03, 3.0, 0.05), "blown": (0.35, 25.0, 0.35), "tracks_off": (0.12, 8.0, 0.1)}[kind]
-        move, angle, drop = cfg
+        move, angle, drop = {"burnt": (0.03, 3.0, 0.05), "blown": (0.12, 10.0, 0.3), "tracks_off": (0.05, 4.0, 0.1)}[kind]
+        rigid = set(rigid)
         w = Model(f"{self.name}_wreck_{kind}")
         w.anchor = self.anchor.copy()
         w.part_names = self.part_names
-        tilt = rot(yaw=rng.uniform(-6, 6), pitch=rng.uniform(-4, 4) * (2 if kind == "blown" else 1), roll=rng.uniform(-5, 5))
-        parts = list(dict.fromkeys(s.part for s in self.shapes))
-        for p in parts:
-            if p in remove_parts:
+
+        def side(sh):
+            lo, hi = sh.bounds()
+            c = (lo[1] + hi[1]) / 2
+            return 0 if abs(c) < 0.3 else int(np.sign(c))
+
+        pieces: dict = {}
+        for sh in self.shapes:
+            if sh.part in remove_parts:
                 continue
-            shapes = [s for s in self.shapes if s.part == p]
+            key = ("rigid",) if sh.part in rigid else (sh.part, side(sh))
+            pieces.setdefault(key, []).append(sh)
+
+        out = []
+        for key, shapes in pieces.items():
+            p = key[0]
             structural = p in ("hull", "body", "lower_hull")
-            loose = any(k in p for k in ("fender", "box", "era", "skirt", "light", "tool", "plate", "track", "wheel"))
+            loose = any(k in p for k in ("fender", "box", "era", "skirt", "light", "tool", "plate", "link", "wheel"))
             if loose and rng.random() < drop:
                 continue
+            c = np.mean([np.mean(sh.bounds(), axis=0) for sh in shapes], axis=0)
             if structural:
                 R, t = np.eye(3), np.zeros(3)
+            elif p == "rigid" and throw is not None:
+                dx, dy, yaw, roll = throw
+                R, t = rot(yaw=yaw, roll=roll), np.array([dx, dy, 0.0])
+            elif kind == "tracks_off" and p == "track":
+                # the track slips off its wheels and lies flat beside the hull
+                sgn = key[1] or 1
+                R = rot(yaw=rng.uniform(-6, 6), roll=sgn * 80)
+                t = np.array([rng.uniform(-0.5, 0.5), sgn * 1.1, 0.0])
             else:
-                s_ = move * (1.6 if loose else 0.5)
-                R = rot(*(rng.uniform(-angle, angle, 3) * (1.5 if loose else 0.5)))
-                t = rng.uniform(-s_, s_, 3)
-                t[2] = min(t[2], 0.02)  # settle downward
-                if kind == "tracks_off" and "track" in p:
-                    t = np.array([rng.uniform(-0.8, 0.8), np.sign(shapes[0].verts.mean(0)[1] if shapes[0].verts is not None else 1) * 0.7, -0.1])
-                    R = rot(rng.uniform(-10, 10), 0, np.sign(t[1]) * 55)
-            c = np.mean([np.mean(s.bounds(), axis=0) for s in shapes], axis=0)
-            for s in shapes:
-                s2 = s.transformed(np.eye(3), -c).transformed(R, c + t).transformed(tilt, np.zeros(3))
-                w.shapes.append(s2)
-        # sink so the lowest point touches the ground
+                k = 1.6 if loose else 0.5
+                R = rot(*(rng.uniform(-angle, angle, 3) * k))
+                t = rng.uniform(-move * k, move * k, 3)
+                t[2] = 0.0
+            moved = [sh.transformed(np.eye(3), -c).transformed(R, c + t) for sh in shapes]
+            out.append((structural, (key[0] == "rigid" and throw is not None) or (kind == "tracks_off" and p == "track"), moved))
+
+        # the hull drops: without tracks it rests on its wheels / belly
+        rest = [sh for st, _, m in out for sh in m if st or any(k in sh.part for k in ("wheel", "sprocket", "idler"))]
+        if rest:
+            drop_z = min(sh.bounds()[0][2] for sh in rest)
+            if kind == "tracks_off":
+                out = [(st, g, m if g else [sh.transformed(np.eye(3), np.array([0, 0, -drop_z])) for sh in m])
+                       for st, g, m in out]
+        # settle every loose piece onto the ground (no floating, nothing below it)
+        tilt = rot(yaw=rng.uniform(-6, 6), pitch=rng.uniform(-3, 3), roll=rng.uniform(-3, 3))
+        for st, grounded, m in out:
+            m = [sh.transformed(tilt, np.zeros(3)) for sh in m]
+            lo = min(sh.bounds()[0][2] for sh in m)
+            if not st and (lo < 0 or grounded):
+                m = [sh.transformed(np.eye(3), np.array([0, 0, -lo])) for sh in m]
+            w.shapes.extend(m)
         lo, _ = w.bounds()
-        w.shapes = [s.transformed(np.eye(3), np.array([0, 0, -lo[2]])) for s in w.shapes]
+        w.shapes = [sh.transformed(np.eye(3), np.array([0, 0, -lo[2]])) for sh in w.shapes]
         return w
