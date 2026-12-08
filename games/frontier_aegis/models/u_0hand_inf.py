@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 from fa_common import mats
+import fa_auto
+
+fa_auto.HAND.update({'inf'})
 from spritebaker import Model, asset, rot
 
 

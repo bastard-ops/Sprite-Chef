@@ -15,7 +15,7 @@ from spritebaker import Mat  # noqa: E402
 # Team palettes, taken from the game's PLAYER and FAC tables.
 # W suit/armour white, C team colour, D dark, M mid grey, V visor, A accent light
 PALETTES = {
-    "alliance": dict(W="#eef1f4", C="#ff8a2a", D="#3a4450", M="#9aa6b2", V="#ffc65a", A="#46c8ff"),
+    "alliance": dict(W="#eef1f4", C="#f2701c", D="#3a4450", M="#9aa6b2", V="#ffc65a", A="#46c8ff"),
     "fed": dict(W="#e8ecf5", C="#2f4fbf", D="#141a33", M="#4a5a8a", V="#ffd84a", A="#9fd0ff"),
     "cybrex": dict(W="#c4ccd4", C="#7a8591", D="#1c2026", M="#4a525c", V="#b6ff3b", A="#b6ff3b"),
     "old": dict(W="#d8dde2", C="#8a96a2", D="#2a3036", M="#5a6672", V="#ff3b3b", A="#ff3b3b"),
@@ -43,6 +43,7 @@ def mats(team: str = "alliance") -> dict:
         "grate": Mat("grate", ["#3a4048", "#0e1012"], scale=0.5, params=(0.3, 0, 0, 0)),
         "concrete": Mat("concrete", ["#b9b4a8", "#9c978c"], scale=1.5, spec=0.05, rough=0.9),
         "panel": Mat("windows", ["#2a3440", "#7fb6dd"], scale=0.6, spec=0.8),
-        "solar": Mat("grate", ["#20366e", "#0d1630"], scale=0.35, params=(0.1, 0, 0, 0), spec=1.2, rough=0.15),
+        "solar": Mat("windows", ["#16244a", "#3d6fc0"], scale=0.5, spec=1.2, rough=0.15, wear=0.0),
         "crystal": Mat("solid", ["#5ef0ff"], spec=1.5, rough=0.1, wear=0.0),
+        "track": Mat("track_links", ["#3a3f46", "#2a2e34", "#9aa3ad"], spec=0.35, rough=0.5),
     }

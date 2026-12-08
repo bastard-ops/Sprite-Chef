@@ -206,6 +206,7 @@ def bake(model: Model, out_dir, name: str | None = None, directions: int = 32,
         "shape_count": len(model),
         "weather": asdict(weather),
         "mounts": {k: [project(p, hd, model.anchor, cam) for hd in headings] for k, p in (mounts or {}).items()},
+        "mounts3d": {k: (np.asarray(p, float) - model.anchor).tolist() for k, p in (mounts or {}).items()},
         "camera_vectors": [
             {k: v.tolist() for k, v in zip(("right", "up"), _cam_vectors(cam.elevation, hd)[1:3])} for hd in headings
         ],

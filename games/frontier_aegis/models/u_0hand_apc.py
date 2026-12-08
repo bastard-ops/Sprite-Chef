@@ -4,6 +4,9 @@ from __future__ import annotations
 import math
 
 from fa_common import mats
+import fa_auto
+
+fa_auto.HAND.update({'apc'})
 from spritebaker import Model, asset, rot
 
 Y = 1.6                    # hull centre height

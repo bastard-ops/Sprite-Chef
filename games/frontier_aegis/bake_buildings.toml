@@ -1,15 +1,17 @@
-# Frontier Aegis look. Camera matches the game's battle camera (about 53 degrees down, fixed heading).
+# Frontier Aegis buildings (12 px/m). Camera matches the game's battle camera (about 53 degrees down, fixed heading).
 [project]
-models = ["models/[!f]*.py"]
-out = "sprites"
+models = ["models/b_*.py"]
+columns = 8
+out = "sprites/buildings"
 
 [camera]
-ppm = 20
+ppm = 12
 elevation = 53
 
 [light]
 sun_azimuth = 135
 sun_elevation = 55
+sun_intensity = 2.0
 sky_color = [0.6, 0.7, 0.9]
 
 [quality]
@@ -18,12 +20,14 @@ shadow_rays = 2
 ao_rays = 3
 
 [grade]
+exposure = 0.9
 saturation = 1.05
 contrast = 1.08
 depth_outline = 0.5
 
 [weather]
-dirt = 0.35
+dirt = 0.15
+dirt_height = 0.5
 dirt_color = "#a88a5c"
 edge_wear = 0.25
 rain = 0.0

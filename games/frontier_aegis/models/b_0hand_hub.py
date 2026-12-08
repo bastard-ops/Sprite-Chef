@@ -4,6 +4,9 @@ from __future__ import annotations
 import math
 
 from fa_common import mats
+import fa_auto
+
+fa_auto.HAND.update({'hub'})
 from spritebaker import Model, asset, rot
 
 S = 1.8   # the game scales the hub by 1.8
