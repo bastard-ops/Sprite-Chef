@@ -5,11 +5,43 @@ analytic solids, ray traced by a small C library (called in-process through ctyp
 post-processed, and packed into direction sheets. The game only draws flat sprites.
 
 ```
-python examples/tank.py out/tank      # hull + turret (32 dirs), winter paint, 3 wrecks (16 dirs)
-python examples/preview.py out/tank out/preview.png
+pip install -e .                      # or add the repo to PYTHONPATH
+python -m spritebaker bake            # bakes the assets listed in bake.toml (only what changed)
+python -m spritebaker bake --quick    # fast low-quality preview
+python -m spritebaker list            # registered assets
+python -m spritebaker patterns        # the 51 texture patterns
+python examples/preview.py godot/units preview.png
 ```
 
-Needs Python 3.10+, numpy, Pillow and a C compiler. The library builds itself on first
+## Using it in another game
+
+```
+cd my-game
+python -m spritebaker init            # writes bake.toml and models/crate.py
+python -m spritebaker bake
+```
+
+* **`bake.toml`** holds one project's look: `[camera]` (pixels per metre, elevation),
+  `[light]`, `[quality]`, `[grade]` and default `[weather]`. Keep `ppm` the same for
+  every asset in a game so units share a scale. `[project] out` is where sheets go;
+  `godot_project` points at the folder holding `project.godot`.
+* **Assets** are functions that return a `Model`, registered with `@asset`:
+
+  ```python
+  @asset("tank_hull", mounts={"turret": (0.35, 0, 1.72)},
+         variants={"winter": {"args": {"palette": "winter"}, "weather": Weather(snow=0.55)}})
+  def tank_hull(palette="woodland"): ...
+  ```
+  `directions`, `ground` (turrets use `False`), `weather`, `mounts` and `variants` are per asset.
+* **Incremental**: each asset's geometry, settings and the renderer source are hashed into
+  `<out>/.bake_cache.json`; unchanged assets are skipped. `--force` re-bakes everything.
+* **Godot import**: with `godot_project` set, the baker writes a `.import` file next to each
+  sheet: lossless, mipmaps on the colour sheet, and no filtering, mipmaps or alpha-border
+  fixing on the position/normal sheets (they hold data). Copy `godot/addons/sprite_baker`
+  into the game and enable it; it adds *Project > Tools > Sprite Baker: Bake changed sprites*
+  (set `sprite_baker/python` and `sprite_baker/config` in Project Settings).
+
+Needs Python 3.11+, numpy, Pillow and a C compiler. The library builds itself on first
 import (`spritebaker/_tracer.so|.dylib|.dll`). It tries `CC` if set, then on Windows MSVC
 `cl` (run from a Visual Studio "Developer Command Prompt"), then `gcc` / `clang`
 (MSYS2 MinGW or LLVM both work).

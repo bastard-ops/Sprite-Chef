@@ -1,0 +1,22 @@
+# Bake settings for the example assets. Copy this file into a game and point
+# `models` at that game's model scripts. Run: python -m spritebaker bake
+[project]
+models = ["examples/tank.py"]
+out = "godot/units"
+godot_project = "godot"
+
+[camera]
+ppm = 14
+elevation = 38
+
+[light]
+sun_azimuth = 150
+sun_elevation = 48
+
+[quality]
+supersample = 4
+shadow_rays = 2
+ao_rays = 3
+
+[grade]
+saturation = 0.95

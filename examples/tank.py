@@ -1,7 +1,8 @@
 """Example: a generic modern main battle tank, hull and turret as separate models.
 
-Run:  python examples/tank.py [out_dir]
-Writes hull + turret sheets (32 directions), a winter paint variant, and three
+Bake:  python -m spritebaker bake          (uses bake.toml at the repo root)
+   or: python examples/tank.py [--force] [--quick]
+Registers hull + turret sheets (32 directions), winter paint variants, and three
 wreck kinds (16 directions).
 """
 from __future__ import annotations
@@ -13,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from spritebaker import (F_GROUND_SHADOW_ONLY, F_NO_CAMERA, Camera, Mat, Model, Quality, Weather, bake, rot)
+from spritebaker import F_GROUND_SHADOW_ONLY, F_NO_CAMERA, Mat, Model, Weather, asset, rot
 
 TURRET_RING = (0.35, 0.0, 1.72)
 
@@ -272,43 +273,45 @@ def build_turret(palette="woodland") -> Model:
     return m
 
 
-# ------------------------------------------------------------------- main
+# ----------------------------------------------------------------- assets
+# Registered for `python -m spritebaker bake` (see bake.toml at the repo root).
 
-def main(out_dir="out/tank", quick=False):
-    out = Path(out_dir)
-    hull, turret = build_hull(), build_turret()
+WINTER = Weather(dirt=0.25, snow=0.55, rain=0.0, edge_wear=0.3, dirt_color="#7d7468")
+MUZZLE = (6.4, 0, TURRET_RING[2] + 0.36)
+
+
+@asset("tank_hull", mounts={"turret": TURRET_RING},
+       variants={"winter": {"args": {"palette": "winter"}, "weather": WINTER}})
+def tank_hull(palette="woodland"):
+    hull, turret = build_hull(palette), build_turret(palette)
     # the turret casts its ground shadow in the hull sheet (not its gun, which turns)
-    hull_shadowed = build_hull()
-    hull_shadowed.merge(turret, flags=F_NO_CAMERA | F_GROUND_SHADOW_ONLY,
-                        parts=[p for p in dict.fromkeys(s.part for s in turret.shapes) if p not in ("gun", "antenna")])
-    print(f"hull: {len(hull)} shapes, turret: {len(turret)} shapes")
-    q = Quality(supersample=2, shadow_rays=1, ao_rays=1) if quick else Quality()
-    cam = Camera(ppm=14)
-    t = time.time()
-    bake(hull_shadowed, out, "tank_hull", cam=cam, quality=q, mounts={"turret": TURRET_RING})
-    bake(turret, out, "tank_turret", cam=cam, quality=q, ground=False, mounts={"muzzle": (6.4, 0, TURRET_RING[2] + 0.36)})
-    print(f"woodland: {time.time() - t:.1f}s")
+    hull.merge(turret, flags=F_NO_CAMERA | F_GROUND_SHADOW_ONLY,
+               parts=[p for p in dict.fromkeys(s.part for s in turret.shapes) if p not in ("gun", "antenna")])
+    return hull
 
-    # seasonal paint: a separate render with another palette and snow
-    winter = Weather(dirt=0.25, snow=0.55, rain=0.0, edge_wear=0.3, dirt_color="#7d7468")
-    wh, wt = build_hull("winter"), build_turret("winter")
-    wh.merge(wt, flags=F_NO_CAMERA | F_GROUND_SHADOW_ONLY, parts=["turret", "mantlet", "cupola", "sight", "basket"])
-    bake(wh, out, "tank_hull_winter", cam=cam, quality=q, weather=winter)
-    bake(wt, out, "tank_turret_winter", cam=cam, quality=q, weather=winter, ground=False)
 
-    # wrecks: separate geometry, broken up, 16 directions
+@asset("tank_turret", ground=False, mounts={"muzzle": MUZZLE},
+       variants={"winter": {"args": {"palette": "winter"}, "weather": WINTER}})
+def tank_turret(palette="woodland"):
+    return build_turret(palette)
+
+
+def _wreck(kind):
+    turret = build_turret()
     full = build_hull()
     full.merge(turret)
-    turret_parts = [p for p in dict.fromkeys(s.part for s in turret.shapes)]
-    for kind in ("burnt", "blown", "tracks_off"):
-        if kind == "blown":  # the turret is thrown off to one side, the gun torn away
-            w = full.wrecked(kind, seed=3, remove_parts=("gun", "antenna"), rigid=turret_parts, throw=(-1.6, 2.9, 40, -25))
-        else:
-            w = full.wrecked(kind, seed=3, rigid=turret_parts)
-        weather = Weather(burn=0.85 if kind != "tracks_off" else 0.45, dirt=0.6, edge_wear=0.2, rain=0.1)
-        bake(w, out, f"tank_wreck_{kind}", directions=16, cam=cam, quality=q, weather=weather)
-    print(f"total: {time.time() - t:.1f}s")
+    parts = list(dict.fromkeys(s.part for s in turret.shapes))
+    if kind == "blown":  # the turret is thrown off to one side, the gun torn away
+        return full.wrecked(kind, seed=3, remove_parts=("gun", "antenna"), rigid=parts, throw=(-1.6, 2.9, 40, -25))
+    return full.wrecked(kind, seed=3, rigid=parts)
+
+
+for _kind in ("burnt", "blown", "tracks_off"):
+    asset(f"tank_wreck_{_kind}", directions=16, kind=_kind,
+          weather=Weather(burn=0.85 if _kind != "tracks_off" else 0.45, dirt=0.6, edge_wear=0.2, rain=0.1))(_wreck)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "out/tank", quick="--quick" in sys.argv)
+    from spritebaker import Project, run
+    proj = Project.load(Path(__file__).resolve().parents[1] / "bake.toml")
+    run(proj, force="--force" in sys.argv, quick="--quick" in sys.argv)
