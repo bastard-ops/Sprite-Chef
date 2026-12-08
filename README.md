@@ -9,8 +9,13 @@ python examples/tank.py out/tank      # hull + turret (32 dirs), winter paint, 3
 python examples/preview.py out/tank out/preview.png
 ```
 
-Needs Python 3.10+, numpy, Pillow and a C compiler (`gcc`, or set `CC`). The library
-builds itself on first import (`spritebaker/_tracer.so|.dylib|.dll`).
+Needs Python 3.10+, numpy, Pillow and a C compiler. The library builds itself on first
+import (`spritebaker/_tracer.so|.dylib|.dll`). It tries `CC` if set, then on Windows MSVC
+`cl` (run from a Visual Studio "Developer Command Prompt"), then `gcc` / `clang`
+(MSYS2 MinGW or LLVM both work).
+
+Godot: the demo targets Godot 4.3 or later, including the .NET/mono builds. The addon is
+plain GDScript and a canvas_item shader, so no C# is needed.
 
 ## Pipeline
 

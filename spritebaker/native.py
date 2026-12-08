@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -42,15 +43,36 @@ SH_CONVEX, SH_CAPSULE, SH_ELLIPSOID = 0, 1, 2
 F_NO_CAMERA, F_NO_SHADOW, F_GROUND_SHADOW_ONLY = 1, 2, 4
 
 
+def _compilers():
+    """Candidate compile commands, first that works wins. CC overrides."""
+    out, src = str(_LIB_PATH), str(_SRC)
+    unix = ["-O3", "-ffast-math", "-fPIC", "-shared", "-o", out, src]
+    if sys.platform != "win32":
+        unix.append("-lm")
+    if os.environ.get("CC"):
+        return [[os.environ["CC"], *unix]]
+    cands = [["gcc", *unix], ["clang", *unix], ["cc", *unix]]
+    if sys.platform == "win32":
+        # MSVC (run from a "Developer Command Prompt"), then MinGW gcc / clang
+        cands.insert(0, ["cl", "/nologo", "/O2", "/fp:fast", "/LD", src, f"/Fe:{out}",
+                         f"/Fo:{_LIB_PATH.parent}\\"])
+    return cands
+
+
 def build_library(force: bool = False) -> Path:
     if not force and _LIB_PATH.exists() and _LIB_PATH.stat().st_mtime >= _SRC.stat().st_mtime:
         return _LIB_PATH
-    cc = os.environ.get("CC", "gcc")
-    cmd = [cc, "-O3", "-ffast-math", "-fPIC", "-shared", "-o", str(_LIB_PATH), str(_SRC)]
-    if sys.platform != "win32":
-        cmd.append("-lm")
-    subprocess.run(cmd, check=True)
-    return _LIB_PATH
+    errors = []
+    for cmd in _compilers():
+        if shutil.which(cmd[0]) is None:
+            errors.append(f"{cmd[0]}: not found")
+            continue
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode == 0 and _LIB_PATH.exists():
+            return _LIB_PATH
+        errors.append(f"{cmd[0]}: {r.stderr.strip() or r.stdout.strip()}")
+    raise RuntimeError("Could not compile csrc/tracer.c. Install gcc/clang (e.g. MSYS2 MinGW, LLVM) "
+                       "or run from a Visual Studio Developer Command Prompt, or set CC.\n" + "\n".join(errors))
 
 
 _lib = None

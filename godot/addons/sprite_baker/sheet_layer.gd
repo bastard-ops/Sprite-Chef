@@ -30,6 +30,7 @@ var directions := 32
 var columns := 8
 var _damage: Array[Vector4] = []
 var _spent := PackedFloat32Array()
+var _mat: ShaderMaterial
 
 
 func _load() -> void:
@@ -58,6 +59,7 @@ func _load() -> void:
 	mat.set_shader_parameter("height_offset", float(meta.get("anchor_model", [0, 0, 0])[2]))
 	_spent.resize(64)
 	_spent.fill(0.0)
+	_mat = mat
 	material = mat
 	queue_redraw()
 
@@ -100,8 +102,8 @@ func add_damage(model_point: Vector3, radius: float = 0.35) -> void:
 	_damage.append(Vector4(model_point.x, model_point.y, model_point.z, radius))
 	if _damage.size() > MAX_DAMAGE:
 		_damage.pop_front()
-	material.set_shader_parameter("damage", _damage)
-	material.set_shader_parameter("damage_count", _damage.size())
+	_mat.set_shader_parameter("damage", _damage)
+	_mat.set_shader_parameter("damage_count", _damage.size())
 
 
 ## Mark a part (e.g. an "era_3" reactive armour block) as used up.
@@ -109,20 +111,20 @@ func set_part_spent(part_name: String, spent: bool = true) -> void:
 	var i := part_id(part_name)
 	if i >= 0 and i < 64:
 		_spent[i] = 1.0 if spent else 0.0
-		material.set_shader_parameter("part_spent", _spent)
+		_mat.set_shader_parameter("part_spent", _spent)
 
 
 func set_mud(height_m: float) -> void:
-	material.set_shader_parameter("mud_height", height_m)
+	_mat.set_shader_parameter("mud_height", height_m)
 
 
 func set_wet(amount: float) -> void:
-	material.set_shader_parameter("wet", amount)
+	_mat.set_shader_parameter("wet", amount)
 
 
 ## Pull the part back along its barrel by `pixels` (0 = rest). `dir` is the screen
 ## direction from the anchor toward the muzzle.
 func set_recoil(part_name: String, dir: Vector2, pixels: float) -> void:
 	var tex_size := Vector2(texture.get_size())
-	material.set_shader_parameter("gun_part", part_id(part_name))
-	material.set_shader_parameter("recoil_uv", dir.normalized() * pixels / tex_size)
+	_mat.set_shader_parameter("gun_part", part_id(part_name))
+	_mat.set_shader_parameter("recoil_uv", dir.normalized() * pixels / tex_size)
