@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sprite baker: Canvas 2D demo</title>
+<style>
+  html, body { margin: 0; background: #1b1d17; color: #d8dccb; font: 13px system-ui, sans-serif; }
+  canvas { display: block; margin: 0 auto; image-rendering: auto; cursor: crosshair; }
+  #help { text-align: center; padding: 6px; opacity: 0.8; }
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="560"></canvas>
+<div id="help">Turrets track the mouse. Click a tank to mark a hit · F fires · W toggles winter paint · M toggles mud · E spends reactive armour</div>
+<script>/*SPRITEBAKER_JS*/</script>
+<script>/*SPRITES_JS*/</script>
+<script>
+"use strict";
+(async function () {
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const sheets = await SpriteBaker.load();
+  const has = (n) => n in sheets;
+
+  // stand-in for the game's procedurally painted 2D terrain (not ray traced)
+  const ground = document.createElement("canvas");
+  ground.width = W; ground.height = H;
+  (function paintGround() {
+    const g = ground.getContext("2d");
+    g.fillStyle = "#6f7852"; g.fillRect(0, 0, W, H);
+    let s = 7;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 900; i++) {
+      const x = rnd() * W, y = rnd() * H, r = 4 + rnd() * 40;
+      g.fillStyle = `rgba(${60 + rnd() * 50 | 0},${70 + rnd() * 40 | 0},${40 + rnd() * 25 | 0},${0.08 + rnd() * 0.1})`;
+      g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0, 0, Math.PI * 2); g.fill();
+    }
+  })();
+
+  let winter = false;
+  const variant = (base) => (winter && has(base + "_winter") ? base + "_winter" : base);
+  const units = [];
+  for (let i = 0; i < 6; i++) {
+    units.push({
+      u: new SpriteBaker.Unit(sheets, { hull: "tank_hull", turret: has("tank_turret") ? "tank_turret" : null }),
+      cx: 170 + (i % 3) * 310, cy: 120 + Math.floor(i / 3) * 190, r: 55 + (i % 2) * 15, phase: i * 1.1,
+      speed: (i % 2 ? -1 : 1) * (0.35 + 0.05 * i),
+    });
+  }
+  const wrecks = ["tank_wreck_burnt", "tank_wreck_blown", "tank_wreck_tracks_off"].filter(has);
+  let mouse = [W / 2, H / 2];
+  canvas.addEventListener("mousemove", (e) => { const r = canvas.getBoundingClientRect(); mouse = [e.clientX - r.left, e.clientY - r.top]; });
+  canvas.addEventListener("click", () => { for (const t of units) if (t.u.hit(mouse[0], mouse[1], 0.45)) break; });
+  addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === "f") units.forEach((t) => t.u.fire());
+    if (k === "w") { winter = !winter; units.forEach((t) => { t.u.hull = sheets[variant("tank_hull")]; if (t.u.turret) t.u.turret = sheets[variant("tank_turret")]; }); }
+    if (k === "m") units.forEach((t) => t.u.hullFx.setMud(t.u.hullFx.mud ? 0 : 0.9));
+    if (k === "e") units.forEach((t) => t.u.hull.parts.filter((p) => p.startsWith("era_")).slice(0, 6).forEach((p) => t.u.hullFx.setPartSpent(p, !t.u.hullFx.spent.has(p))));
+  });
+
+  let last = performance.now(), time = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+    ctx.drawImage(ground, 0, 0);
+    wrecks.forEach((n, k) => sheets[n].draw(ctx, 230 + k * 250, 480, 0.4 + k * 1.3));
+    // draw back to front so nearer units overlap farther ones
+    const list = units.map((t) => {
+      const a = t.phase + time * t.speed;
+      t.u.x = t.cx + Math.cos(a) * t.r * 1.4;
+      t.u.y = t.cy + Math.sin(a) * t.r * 0.8;
+      // heading = direction of travel (derivative of the ellipse), canvas convention
+      t.u.heading = Math.atan2(Math.cos(a) * t.r * 0.8 * t.speed, -Math.sin(a) * t.r * 1.4 * t.speed);
+      t.u.turretHeading = Math.atan2(mouse[1] - t.u.y, mouse[0] - t.u.x);
+      t.u.update(dt);
+      return t.u;
+    }).sort((a, b) => a.y - b.y);
+    list.forEach((u) => u.draw(ctx));
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
