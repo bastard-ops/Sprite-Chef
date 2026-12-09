@@ -72,6 +72,19 @@ plain GDScript and a canvas_item shader, so no C# is needed.
    A = part id + 1), `name_nrm.png` model-space normals, `name.json` (frame size, grid,
    anchor, position bounds, part names, per-frame mount offsets such as where the turret sits).
 
+## Animated characters
+
+`spritebaker/rig.py` is a small humanoid rig: a `Pose` gives the pelvis and spine, head,
+and hand and foot targets, and two-bone IK places the arms and legs. A builder function
+turns a `Pose` into a `Model` by adding shapes in each bone's frame. `spritebaker/anim.py`
+bakes one posed model per frame in every direction with `bake_character()`: one colour sheet per
+animation (`<name>_<anim>.png`, a row per direction, a column per frame), all cropped to one
+shared frame size and anchor, plus `<name>.json` (fps, loop, events such as the arrow release
+frame, `feet_px` = where the ground point sits in a frame).
+
+`examples/archers.py` builds an elven archer and a barbarian archer with idle, walk, attack,
+aim, hit and die in 8 directions: `python examples/archers.py [--quick]` writes to `out/archers`.
+
 ## Plain JavaScript / Canvas 2D (`web/`)
 
 For single-file HTML games drawn with the Canvas 2D API and no libraries:
