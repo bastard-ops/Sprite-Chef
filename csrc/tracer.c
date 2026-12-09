@@ -27,7 +27,7 @@
 #endif
 
 enum { SH_CONVEX = 0, SH_CAPSULE = 1, SH_ELLIPSOID = 2 };
-enum { F_NO_CAMERA = 1, F_NO_SHADOW = 2, F_GROUND_SHADOW_ONLY = 4 };
+enum { F_NO_CAMERA = 1, F_NO_SHADOW = 2, F_GROUND_SHADOW_ONLY = 4, F_EMISSIVE = 8 };
 
 typedef struct {
     int32_t type, flags, plane_start, plane_count;
@@ -695,6 +695,8 @@ static V shade(const Scene *sc, const Render *R, const Hit *h, V p, V d, Rng *rn
     V n = h->n;
     float spec = s->spec;
     V alb = pattern(s, p, n, &spec);
+    /* emissive (fire, lamps, muzzle flashes): unlit, unweathered, brightness = 1 + spec * 4 */
+    if (s->flags & F_EMISSIVE) return mul(alb, 1.0f + 4.0f * s->spec);
 
     /* ---- per-render weathering ---- */
     float hz = p.z - R->ground_z;
