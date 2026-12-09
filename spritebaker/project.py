@@ -105,6 +105,7 @@ class Project:
     weather: bakemod.Weather
     columns: int = 8
     procs: int | None = None
+    web: dict | None = None      # [web] section: out, embed, include_pos, demo
 
     @classmethod
     def load(cls, path: str | Path = "bake.toml") -> "Project":
@@ -125,6 +126,7 @@ class Project:
             weather=_dc(bakemod.Weather, cfg.get("weather", {})),
             columns=p.get("columns", 8),
             procs=p.get("procs"),
+            web=cfg.get("web"),
         )
 
     def load_models(self):
@@ -256,4 +258,23 @@ def run(proj: Project, only: list[str] | None = None, force: bool = False, quick
         cache_file.write_text(json.dumps(cache, indent=1, sort_keys=True))
         report[name] = f"baked in {time.time() - t:.1f}s ({len(model)} shapes)"
         log(f"  {name}: {report[name]}")
+    if proj.web is not None:
+        export_web(proj, log=log)
     return report
+
+
+def export_web(proj: Project, out: str | Path | None = None, embed: bool | None = None,
+               include_pos: bool | None = None, demo: bool | None = None, names=None, log=print) -> Path:
+    from . import web
+    cfg = proj.web or {}
+    unknown = set(cfg) - {"out", "embed", "include_pos", "demo", "global_name"}
+    if unknown:
+        raise ValueError(f"unknown [web] settings: {sorted(unknown)}")
+    dest = Path(out) if out else proj.root / cfg.get("out", "web")
+    path = web.export(proj.out, dest, names=names,
+                      embed=cfg.get("embed", True) if embed is None else embed,
+                      include_pos=cfg.get("include_pos", True) if include_pos is None else include_pos,
+                      global_name=cfg.get("global_name", "SPRITE_SHEETS"),
+                      demo=cfg.get("demo", False) if demo is None else demo)
+    log(f"  web export: {path}")
+    return path
