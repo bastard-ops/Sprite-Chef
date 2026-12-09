@@ -1,0 +1,12 @@
+{
+  "name": "sprite-chef",
+  "description": "Sprite-Chef: offline sprite baking for games",
+  "owner": { "name": "bastard-ops", "url": "https://github.com/bastard-ops" },
+  "plugins": [
+    {
+      "name": "sprite-chef",
+      "source": "./claude-plugin",
+      "description": "Write 3D models, bake them into sprite sheets and export them for Godot 4.3 or Canvas games"
+    }
+  ]
+}

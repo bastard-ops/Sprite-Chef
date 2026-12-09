@@ -49,6 +49,26 @@ import (`spritebaker/_tracer.so|.dylib|.dll`). It tries `CC` if set, then on Win
 Godot: the demo targets Godot 4.3 or later, including the .NET/mono builds. The addon is
 plain GDScript and a canvas_item shader, so no C# is needed.
 
+## Claude plugin
+
+`claude-plugin/` packages the baker as a Claude Code plugin with one skill, `sprite-baker`. With it, any
+Claude session can write models for a game, bake them with that game's `bake.toml`, and export
+them for Godot 4.3 or a plain-JavaScript Canvas game. In Claude Code:
+
+```
+/plugin marketplace add bastard-ops/sprite-chef
+/plugin install sprite-chef@sprite-chef
+```
+
+Then ask for sprites ("make a supply truck for my RTS"), or run `/sprite-chef:sprite-baker`.
+On first use the skill installs the baker into `~/.sprite-chef`: a clone of this repo, a Python
+3.11+ venv, and a C compiler. If no compiler is found, it falls back to `zig cc` from PyPI, which
+needs no admin rights. If nothing can be installed locally, it can add a GitHub Actions workflow
+(`bake-sprites.yml`) that bakes in the cloud and commits the sheets back to the game repo.
+
+The helper is plain Python and can be run by hand:
+`python claude-plugin/skills/sprite-baker/scripts/sprite_chef.py doctor|setup|run|preview|install-godot|install-ci`.
+
 ## Pipeline
 
 1. **Model (Python, `spritebaker/model.py`)**: three shape kinds reach the tracer:

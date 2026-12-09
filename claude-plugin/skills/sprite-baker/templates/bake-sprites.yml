@@ -1,0 +1,80 @@
+# Cloud sprite baking with Sprite-Chef (github.com/bastard-ops/sprite-chef).
+# Bakes on GitHub's Linux runners, so nobody needs Python or a C compiler locally.
+# Runs when model files or bake.toml change, or by hand from the Actions tab.
+# The baked sheets (and the web export, if bake.toml has a [web] section) are
+# committed back to the same branch and also attached to the run as an artifact.
+name: Bake sprites
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Re-bake every asset, not only changed ones"
+        type: boolean
+        default: false
+  push:
+    paths:
+      - "__CONFIG__"
+__WATCH__
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bake-sprites-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bake:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Sprite-Chef
+        run: |
+          git clone --depth 1 --branch __REF__ https://github.com/bastard-ops/sprite-chef.git "$RUNNER_TEMP/sprite-chef"
+          pip install -e "$RUNNER_TEMP/sprite-chef"
+
+      - name: Bake
+        run: |
+          python -m spritebaker bake -c "__CONFIG__" ${{ inputs.force && '--force' || '' }}
+
+      - name: Find output folders
+        id: out
+        run: |
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import tomllib, pathlib
+          p = pathlib.Path("__CONFIG__")
+          c = tomllib.loads(p.read_text())
+          dirs = [p.parent / c.get("project", {}).get("out", "out")]
+          if "web" in c:
+              dirs.append(p.parent / c["web"].get("out", "web"))
+          print("dirs<<END")
+          print("\n".join(d.as_posix() for d in dirs))
+          print("END")
+          EOF
+
+      - name: Commit baked sheets
+        env:
+          DIRS: ${{ steps.out.outputs.dirs }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # .bake_cache.json keeps the next run incremental, so commit it even if ignored
+          while IFS= read -r d; do [ -n "$d" ] && git add -f "$d"; done <<< "$DIRS"
+          if git diff --cached --quiet; then echo "nothing new to commit"; exit 0; fi
+          git commit -m "Bake sprites [skip ci]"
+          git push
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: baked-sprites
+          path: ${{ steps.out.outputs.dirs }}
+          include-hidden-files: true
+          if-no-files-found: ignore
