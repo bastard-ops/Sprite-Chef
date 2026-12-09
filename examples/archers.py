@@ -539,22 +539,25 @@ READY = AIM.with_(  # bow raised, arrow nocked, string not yet drawn
     extra={**AIM.extra, "bow_up": (0.25, 0.1, 1.0), "draw": 0.0, "nocked": True})
 
 
-def attack_anim():
-    poses = []
-    for i, d in enumerate((0.0, 0.14, 0.30, 0.44, 0.48)):
-        if i == 0:
-            poses.append(READY)
-        else:
-            t = ease(i / 4)
-            p = lerp_pose(READY, aim_with(d), min(1.0, t * 1.15))
-            p.extra.update(draw=d, nocked=True, bow_up=AIM.extra["bow_up"] if i > 1 else READY.extra["bow_up"])
-            p = p.with_(hand_r=aim_with(d).hand_r) if i > 1 else p
-            poses.append(p)
+def attack_anim(release=5, frames=8):
+    """Raise, draw, loose on frame `release`, recover. Games that land every attack at a fixed
+    fraction of the animation can move the release to match (Battleoath: 0.45 of 8 -> frame 3)."""
+    poses = [READY]
+    for i in range(1, release):
+        d = 0.48 * min(1.0, i / max(1, release - 1) * 1.08)
+        t = ease(i / max(1, release - 1))
+        p = lerp_pose(READY, aim_with(d), min(1.0, t * 1.15))
+        p.extra.update(draw=d, nocked=True, bow_up=AIM.extra["bow_up"] if t > 0.3 else READY.extra["bow_up"])
+        if t > 0.3:
+            p = p.with_(hand_r=aim_with(d).hand_r)
+        poses.append(p)
     rel = aim_with(0.0, nocked=False, follow=0.10)
     rel = rel.with_(hand_l=(0.58, -0.05, AIM_Z + 0.02))
     poses.append(rel)                                                  # release: string snaps, hand flies back
-    poses.append(lerp_pose(rel, READY, 0.45).with_(extra={**READY.extra, "nocked": False}))
-    poses.append(lerp_pose(rel, READY, 0.85).with_(extra={**READY.extra, "nocked": False}))
+    after = frames - release - 1
+    for k in range(after):
+        t = 0.45 + 0.5 * k / max(1, after - 1) if after > 1 else 0.6
+        poses.append(lerp_pose(rel, READY, t).with_(extra={**READY.extra, "nocked": False}))
     return poses
 
 
@@ -597,7 +600,7 @@ def die_anim():
 ANIMS = {
     "idle": lambda: Anim(idle_anim(), fps=6, loop=True),
     "walk": lambda: Anim(walk_anim(), fps=12, loop=True),
-    "attack": lambda: Anim(attack_anim(), fps=10, loop=False, events={"release": 5}),
+    "attack": lambda release=5: Anim(attack_anim(release), fps=10, loop=False, events={"release": release}),
     "aim": lambda: Anim(aim_hold_anim(), fps=6, loop=True),
     "hit": lambda: Anim(hit_anim(), fps=10, loop=False),
     "die": lambda: Anim(die_anim(), fps=9, loop=False),
@@ -618,14 +621,18 @@ def main():
     ap.add_argument("--anims", default=",".join(ANIMS))
     ap.add_argument("--ppm", type=float, default=CAM.ppm)
     ap.add_argument("--dirs", type=int, default=8)
+    ap.add_argument("--elevation", type=float, default=CAM.elevation, help="camera angle; 30 = 2:1 isometric")
+    ap.add_argument("--screen-facing", action="store_true",
+                    help="row i faces i*360/N degrees on screen (games that pick a facing from screen heading)")
+    ap.add_argument("--release-frame", type=int, default=5, help="attack frame on which the arrow leaves")
     ap.add_argument("--sun-elevation", type=float, default=LIGHT.sun_elevation,
                     help="higher = shorter shadow and a tighter frame (75+ for small atlases)")
     a = ap.parse_args()
     q = Quality(supersample=2, shadow_rays=1, ao_rays=1) if a.quick else Quality(supersample=5, shadow_rays=2, ao_rays=4)
-    cam = Camera(ppm=a.ppm, elevation=CAM.elevation, margin_px=CAM.margin_px)
+    cam = Camera(ppm=a.ppm, elevation=a.elevation, margin_px=CAM.margin_px, screen_facing=a.screen_facing)
     for name in a.names or UNITS:
         t = time.time()
-        anims = {n: ANIMS[n]() for n in a.anims.split(",")}
+        anims = {n: ANIMS[n](a.release_frame) if n == "attack" else ANIMS[n]() for n in a.anims.split(",")}
         light = Light(**{**LIGHT.__dict__, "sun_elevation": a.sun_elevation})
         bake_character(name, build_archer(UNITS[name]), anims, a.out, directions=a.dirs, cam=cam, light=light,
                        quality=q, grade=GRADE, anchor=(0, 0, 0.78))
