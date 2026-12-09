@@ -61,6 +61,16 @@ class Camera:
     ppm: float = 12.0              # pixels per metre, shared across a project
     elevation: float = 38.0        # degrees above horizontal
     margin_px: int = 2
+    # False: frame i turns the model i*360/N degrees about its vertical axis (even steps in the
+    # ground plane). True: frame i points the model's nose i*360/N degrees on screen, which is
+    # what a game that picks a frame from a unit's on-screen heading (e.g. 2:1 isometric) wants.
+    screen_facing: bool = False
+
+
+def yaw_for_screen_angle(angle_deg: float, elev_deg: float) -> float:
+    """Ground-plane yaw (degrees) whose nose shows at `angle_deg` on screen at this camera elevation."""
+    a, e = math.radians(angle_deg), math.radians(elev_deg)
+    return math.degrees(math.atan2(math.sin(a) / max(math.sin(e), 1e-6), math.cos(a))) % 360.0
 
 
 def _cam_vectors(elev_deg: float, heading_deg: float):
@@ -136,13 +146,15 @@ def bake(model: Model, out_dir, name: str | None = None, directions: int = 32,
          cam: Camera | None = None, light: Light | None = None, weather: Weather | None = None,
          quality: Quality | None = None, grade: post.Grade | None = None, ground: bool = True,
          size: tuple | None = None, columns: int = 8, procs: int | None = None, seed: int = 7,
-         mounts: dict | None = None) -> dict:
+         mounts: dict | None = None, headings: list | None = None) -> dict:
     """Render `directions` frames in parallel processes, post-process, pack sheets.
 
     Writes <name>.png (colour), <name>_pos.png (model position + part id),
     <name>_nrm.png (model-space normal) and <name>.json.
     `mounts` = {"turret": (x, y, z)} records per-frame pixel offsets of points
     on this model, e.g. where a separately baked turret sits on a hull.
+    `headings` overrides the frame headings: a list of facing angles in degrees (screen
+    angles when cam.screen_facing is set), one frame each.
     """
     mounts = {**model.mounts, **(mounts or {})}
     cam, light, weather = cam or Camera(), light or Light(), weather or Weather()
@@ -152,7 +164,9 @@ def bake(model: Model, out_dir, name: str | None = None, directions: int = 32,
     out.mkdir(parents=True, exist_ok=True)
     w, h = size or frame_size(model, cam, light, ground)
     shapes, planes, parts = model.pack()
-    headings = [i * 360.0 / directions for i in range(directions)]
+    facings = list(headings) if headings is not None else [i * 360.0 / directions for i in range(directions)]
+    directions = len(facings)
+    headings = [yaw_for_screen_angle(f, cam.elevation) if cam.screen_facing else f for f in facings]
     jobs = [_settings(w, h, hd, model, cam, light, weather, quality, ground, seed) for hd in headings]
 
     procs = procs or os.cpu_count() or 1
@@ -198,7 +212,9 @@ def bake(model: Model, out_dir, name: str | None = None, directions: int = 32,
         "rows": rows,
         "anchor_px": [w / 2, h / 2],
         "anchor_model": model.anchor.tolist(),
-        "heading": "frame i faces i*360/directions deg; 0 = screen right, clockwise (Godot Vector2.angle)",
+        "heading": ("frame i faces facings[i] deg on screen" if cam.screen_facing else
+                    "frame i faces i*360/directions deg; 0 = screen right, clockwise (Godot Vector2.angle)"),
+        "facings": facings,
         "ppm": cam.ppm,
         "elevation": cam.elevation,
         "pos_bounds": [lo_a.tolist(), hi_a.tolist()],

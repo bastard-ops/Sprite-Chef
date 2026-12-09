@@ -92,6 +92,31 @@ The helper is plain Python and can be run by hand:
    A = part id + 1), `name_nrm.png` model-space normals, `name.json` (frame size, grid,
    anchor, position bounds, part names, per-frame mount offsets such as where the turret sits).
 
+## Plain JavaScript / Canvas 2D (`web/`)
+
+For single-file HTML games drawn with the Canvas 2D API and no libraries:
+
+```
+python -m spritebaker export-web --demo          # or add a [web] section to bake.toml
+```
+
+* `sprites.js` sets `window.SPRITE_SHEETS`, holding each sheet's frames, directions, anchor,
+  turret mount offsets per hull frame and part names. With `embed = true` (the default) the
+  PNGs are inlined as base64 data URIs, so the game works offline from `file://`; paste both
+  scripts into your HTML or load them with `<script src>`. `--files` writes PNGs instead
+  (serve over http: browsers block reading pixels of `file://` images, which turns effects off).
+* `spritebaker.js` (no dependencies): `await SpriteBaker.load()` returns `{name: Sheet}`.
+  `sheet.frameIndex(angle)` uses the same convention as `Math.atan2(dy, dx)` on a y-down
+  canvas; `sheet.draw(ctx, x, y, angle, scale)` draws a frame with its ground anchor at x, y.
+  `new SpriteBaker.Unit(sheets, {hull, turret, x, y})` draws hull + turret at the baked mount
+  offset, with `heading`, `turretHeading`, `fire()`, `hit(px, py)`, `hullFx.setMud(m)`,
+  `hullFx.setPartSpent("era_3")`. Wrecks and paint variants are just other sheet names.
+* Effects: Canvas 2D has no shaders, so hit marks, mud, used-up reactive armour and gun recoil
+  are done on the CPU from the position sheet. Each unit only redoes this when its frame or
+  effects change, and caches the result. Wet hulls (needs normals) are Godot-only.
+* `web/demo.html` is a single self-contained page: tanks driving, turrets tracking the mouse,
+  click to hit, F fire, W winter paint, M mud, E spend reactive armour.
+
 ## Godot (`godot/`)
 
 `godot/` is a small Godot 4 project with the addon in `addons/sprite_baker`:

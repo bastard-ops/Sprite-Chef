@@ -9,7 +9,7 @@ dependencies = ["numpy", "Pillow"]
 packages = ["spritebaker"]
 
 [tool.setuptools.package-data]
-spritebaker = ["../csrc/tracer.c"]
+spritebaker = ["../csrc/tracer.c", "js/*.js", "js/*.html"]
 
 [project.scripts]
 spritebaker = "spritebaker.__main__:main"

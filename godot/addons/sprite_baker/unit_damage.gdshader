@@ -51,7 +51,8 @@ void fragment() {
 			float d = distance(mp, damage[i].xyz) / damage[i].w + (vnoise(mp * 9.0) - 0.5) * 0.5;
 			float scorch = 1.0 - smoothstep(0.2, 1.0, d);
 			c.rgb = mix(c.rgb, vec3(0.04, 0.035, 0.03), scorch * 0.9);
-			c.rgb += vec3(0.35, 0.3, 0.25) * (1.0 - smoothstep(0.0, 0.15, abs(d - 0.25))) * 0.4; // bright gouge rim
+			// grey ash / bare-metal ring so marks read on dark, shadowed faces too
+			c.rgb = mix(c.rgb, vec3(0.5, 0.46, 0.41), (1.0 - smoothstep(0.0, 0.2, abs(d - 0.45))) * 0.75);
 		}
 		if (wet > 0.0) {
 			vec3 n = texture(nrm_tex, uv).rgb * 2.0 - 1.0;
