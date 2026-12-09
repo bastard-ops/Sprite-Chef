@@ -11,6 +11,7 @@ NAMES = {"robot": "Robot infantry", "soldier": "Soldier", "gangster": "Gangster"
 html = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Basin Warden Infantry</title>
+<meta name="claude:search" content="An animated roster of baked infantry sprites for a top-down city combat game: robot infantry, soldiers, gangsters, rioters and civilians, each armed and unarmed. Each card plays walk, idle, act or die animations and turns through sixteen facings; drag a card to rotate it.">
 <style>
 :root{color-scheme:dark;--bg:#1c1220;--ink:#f3e9e4;--dim:#b9a7b0;--teal:#4fe6ef;--smog:#ff8a4c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -42,8 +43,8 @@ const FPS={idle:2,walk:12,act:4,die:5};let t0=performance.now();
 function loop(now){requestAnimationFrame(loop);const t=(now-t0)/1000;if(spin)ang=t*0.5;
  for(const k of cards){const a=k.a,[r0,n]=a.anims[anim];let f=Math.floor(t*FPS[anim]);f=anim==='die'?Math.min(n-1,f%(n+6)):f%n;
   const col=((Math.round((ang+k.off)/(Math.PI*2/16))%16)+16)%16,cs=a.cell,g=k.g;g.clearRect(0,0,256,256);
-  if(!k.img.complete)continue;const s=Math.min(2,200/cs);g.imageSmoothingEnabled=true;
-  const w=cs*s;g.drawImage(k.img,col*cs,(r0+f)*cs,cs,cs,128-w/2,236-w*(1-a.ay),w,w)}}
+  if(!k.img.complete)continue;const s=2.4;g.imageSmoothingEnabled=true;
+  const w=cs*s;g.drawImage(k.img,col*cs,(r0+f)*cs,cs,cs,128-w/2,220-w*(1-a.ay),w,w)}}
 requestAnimationFrame(loop);
 </script></body></html>"""
 html = html.replace("__ATLAS__", json.dumps(atlas)).replace("__NAMES__", json.dumps(NAMES))
