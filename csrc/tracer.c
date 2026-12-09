@@ -539,7 +539,7 @@ static inline int hit_box(const float *bmin, const float *bmax, V o, V inv, floa
 
 typedef struct { float t; int shape; int plane; V n; } Hit;
 
-static int intersect(const Scene *sc, int si, V o, V d, float tmax, Hit *h) {
+static int intersect_raw(const Scene *sc, int si, V o, V d, float tmax, Hit *h) {
     const Shape *s = &sc->sh[si];
     if (s->type == SH_CONVEX) {
         float tn = -1e30f, tf = 1e30f; int pi = -1;
@@ -597,6 +597,26 @@ static int intersect(const Scene *sc, int si, V o, V d, float tmax, Hit *h) {
         h->n = norm(add(add(mul(a0, ln.x), mul(a1, ln.y)), mul(a2, ln.z)));
         return 1;
     }
+}
+
+/* Quadric shapes lose their thin parts to float cancellation when the ray starts
+   far away (camera rays start 60 m out), so start the ray just outside the
+   shape's box and add the distance back. */
+static int intersect(const Scene *sc, int si, V o, V d, float tmax, Hit *h) {
+    const Shape *s = &sc->sh[si];
+    if (s->type != SH_CONVEX) {
+        V lo = vp(s->bmin), hi = vp(s->bmax);
+        V c = mul(add(lo, hi), 0.5f);
+        float ext = 0.5f * len(sub(hi, lo)) + 1e-3f;
+        float t0 = (dot(sub(c, o), d) - ext) / dot(d, d);
+        if (t0 > 0.0f) {
+            if (t0 >= tmax) return 0;
+            if (!intersect_raw(sc, si, add(o, mul(d, t0)), d, tmax - t0, h)) return 0;
+            h->t += t0;
+            return 1;
+        }
+    }
+    return intersect_raw(sc, si, o, d, tmax, h);
 }
 
 /* mode 0: camera (closest); 1: shadow from model surface (any); 2: shadow from ground (any) */
