@@ -1,0 +1,11 @@
+{
+  "name": "sprite-chef",
+  "displayName": "Sprite-Chef",
+  "version": "0.1.0",
+  "description": "Bake pre-rendered RTS sprite sheets from Python models with the Sprite-Chef offline ray tracer, for Godot 4.3 and plain-JavaScript Canvas games",
+  "author": { "name": "bastard-ops", "url": "https://github.com/bastard-ops" },
+  "homepage": "https://github.com/bastard-ops/sprite-chef",
+  "repository": "https://github.com/bastard-ops/sprite-chef",
+  "keywords": ["sprites", "gamedev", "godot", "canvas", "rts", "ray-tracing"],
+  "network": { "hosts": ["github.com", "codeload.github.com", "pypi.org", "files.pythonhosted.org"] }
+}
