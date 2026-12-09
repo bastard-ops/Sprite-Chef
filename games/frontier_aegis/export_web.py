@@ -39,7 +39,7 @@ def main(src="sprites", out="web/sprites", quality=88):
         for i in range(n):
             r, c = divmod(i, cols0)
             frames.append(sheet.crop((c * w, r * h, c * w + w, r * h + h)))
-        cols = max(1, min(n, MAX_W // w))
+        cols = max(1, min(n, 8, MAX_W // w))
         rows = math.ceil(n / cols)
         packed = Image.new("RGBA", (cols * w, rows * h), (0, 0, 0, 0))
         for i, f in enumerate(frames):

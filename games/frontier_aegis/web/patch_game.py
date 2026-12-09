@@ -31,12 +31,12 @@ function instS(name,team,fac,hero){const n=hero?null:sprName(name,team,fac);if(!
  else if(getModel(name,team,fac,hero).h){head=new THREE.Group();g.add(head)}
  g.userData.spr=1;return{g,head,spr:1}}
 function sprTick(scene,cam){scene.updateMatrixWorld();const cq=cam.quaternion;let j=0;
- for(let i=0;i<SPRL.length;i++){const m=SPRL[i];let r=m,vis=true;while(r.parent){if(!r.visible)vis=false;r=r.parent}if(r!==scene)continue;SPRL[j++]=m;if(!vis)continue;
+ for(let i=0;i<SPRL.length;i++){const m=SPRL[i];let r=m.parent,vis=true;while(r&&r.parent){if(!r.visible)vis=false;r=r.parent}if(r!==scene)continue;SPRL[j++]=m;if(!vis)continue;
   const p=m.parent,e=p.matrixWorld.elements,M=SPRM[m.userData.sheet],a=Math.atan2(e[10],e[8]);let f=Math.round(a/(Math.PI*2/M.n));f=((f%M.n)+M.n)%M.n;
   if(f!==m.userData.fr){m.userData.fr=f;m.geometry=sprGeo(m.userData.sheet,f)}
   p.matrixWorld.decompose(SPV,SPQ,SPS);m.quaternion.copy(SPQ.invert()).multiply(cq);m.visible=!!m.material.map.ok}
  SPRL.length=j}
-for(const n in SPRM)sprTex(n);
+
 """
 
 
