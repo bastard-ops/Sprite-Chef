@@ -14,6 +14,8 @@ columns = 8                   # frames per sheet row
 ppm = 14                      # pixels per metre: keep it the same for every asset in a game
 elevation = 38                # camera angle above the ground in degrees (30 = classic 2:1 iso)
 margin_px = 2
+screen_facing = false         # true: frame i points i*360/N degrees ON SCREEN (use for 2:1 iso games
+                              # that pick frames from the on-screen heading)
 
 [light]
 sun_azimuth = 150             # 0 = from screen right, 90 = from screen top
@@ -70,8 +72,15 @@ demo = false                  # also write demo.html
 ## Picking a look
 
 * **Classic RTS**: `ppm` 12-16, `elevation` 35-40, 32 directions.
-* **2:1 isometric**: `elevation = 30`.
+* **2:1 isometric**: `elevation = 30` and `screen_facing = true`.
 * **Close top-down**: `elevation` 55-65, `ppm` 20-30.
 * **Character-scale RPG**: `ppm` 40-48, 8 directions.
 * **Darker, grittier**: `contrast = 1.12`, `saturation = 0.85`, `dirt = 0.7`.
 * **Toy-like**: `saturation = 1.1`, `depth_outline = 0.6`, `dirt = 0.1`, `edge_wear = 0.1`.
+
+## Custom facings
+
+`spritebaker.bake(model, out_dir, name, headings=[0, 45, 90, ...], cam=Camera(...))` bakes any
+list of facings, for example a building at one exact angle or a game's N, NE, E... column order.
+The angles are on screen when `screen_facing` is set. The sheet JSON records them as `facings`.
+`bake.toml` assets always use even steps, so call `bake()` from a script for custom facings.

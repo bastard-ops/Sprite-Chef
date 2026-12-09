@@ -4,7 +4,7 @@ Everything comes from `spritebaker`:
 
 ```python
 from spritebaker import (Mat, Model, Weather, asset, rot,
-                         F_NO_CAMERA, F_NO_SHADOW, F_GROUND_SHADOW_ONLY)
+                         F_NO_CAMERA, F_NO_SHADOW, F_GROUND_SHADOW_ONLY, F_EMISSIVE)
 ```
 
 The installed source is the final word. `python SC doctor` prints where it is. Read
@@ -55,6 +55,8 @@ Flags:
 * `F_NO_CAMERA`: invisible, but still casts a shadow.
 * `F_NO_SHADOW`: visible, but casts no shadow.
 * `F_GROUND_SHADOW_ONLY`: shadows only the ground, not the model.
+* `F_EMISSIVE`: drawn unlit and unweathered, for fire, lamps, muzzle flashes and screens.
+  Brightness is `1 + 4 * mat.spec`.
 
 The tank merges its turret into the hull with `F_NO_CAMERA | F_GROUND_SHADOW_ONLY`, so the hull
 sheet carries the turret's ground shadow.

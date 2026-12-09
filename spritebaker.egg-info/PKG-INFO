@@ -1,0 +1,7 @@
+Metadata-Version: 2.4
+Name: spritebaker
+Version: 0.1.0
+Summary: Offline analytic-solid ray tracer that bakes RTS direction sprite sheets
+Requires-Python: >=3.11
+Requires-Dist: numpy
+Requires-Dist: Pillow

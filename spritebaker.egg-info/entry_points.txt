@@ -1,0 +1,2 @@
+[console_scripts]
+spritebaker = spritebaker.__main__:main

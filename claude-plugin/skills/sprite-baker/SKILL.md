@@ -48,11 +48,12 @@ If Python itself is missing or older than 3.11, `setup` tries `py -3.1x`, `pytho
 command for the OS. Ask the user before running a system package install such as `winget`, `brew`
 or `apt`. If installing isn't possible at all, use cloud baking (section 6).
 
-`doctor` also lists optional features: `export-web` (the Canvas export) and `animated characters`.
-If a feature the task needs shows `False`, the installed sprite-chef is too old. Run
-`python SC setup`. If the feature only exists on an unmerged branch, use `--ref <branch>`.
-At the time of writing, the web export is on branch `web-export` and characters are on
-`claude/project-thread-vx1p01`.
+`doctor` also lists optional features: `export-web` (the Canvas export, in `main`) and
+`animated characters`. If a feature the task needs shows `False`, the installed sprite-chef is
+older than `main`, so run `python SC setup` to update. For a feature that only exists on an
+unmerged branch, use `setup --ref <branch>`. At the time of writing, animated characters are
+still on an unmerged branch, `claude/project-thread-vx1p01`. Run `setup` again without
+`--ref` to go back to `main`.
 
 ## 2. Set up the game project (once per game)
 
