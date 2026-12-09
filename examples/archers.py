@@ -618,13 +618,16 @@ def main():
     ap.add_argument("--anims", default=",".join(ANIMS))
     ap.add_argument("--ppm", type=float, default=CAM.ppm)
     ap.add_argument("--dirs", type=int, default=8)
+    ap.add_argument("--sun-elevation", type=float, default=LIGHT.sun_elevation,
+                    help="higher = shorter shadow and a tighter frame (75+ for small atlases)")
     a = ap.parse_args()
     q = Quality(supersample=2, shadow_rays=1, ao_rays=1) if a.quick else Quality(supersample=5, shadow_rays=2, ao_rays=4)
     cam = Camera(ppm=a.ppm, elevation=CAM.elevation, margin_px=CAM.margin_px)
     for name in a.names or UNITS:
         t = time.time()
         anims = {n: ANIMS[n]() for n in a.anims.split(",")}
-        bake_character(name, build_archer(UNITS[name]), anims, a.out, directions=a.dirs, cam=cam, light=LIGHT,
+        light = Light(**{**LIGHT.__dict__, "sun_elevation": a.sun_elevation})
+        bake_character(name, build_archer(UNITS[name]), anims, a.out, directions=a.dirs, cam=cam, light=light,
                        quality=q, grade=GRADE, anchor=(0, 0, 0.78))
         print(f"{name}: {time.time() - t:.1f}s")
 
