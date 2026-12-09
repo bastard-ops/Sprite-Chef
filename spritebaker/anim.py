@@ -25,7 +25,7 @@ import numpy as np
 from PIL import Image
 
 from . import native, post
-from .bake import Camera, Light, Quality, Weather, _settings, frame_size, project
+from .bake import Camera, Light, Quality, Weather, _settings, frame_size, project, yaw_for_screen_angle
 from .model import Model
 
 
@@ -71,7 +71,10 @@ def bake_character(name: str, build: Callable[..., Model], anims: dict, out_dir,
         size = (w, h)
     w, h = size
 
+    # with cam.screen_facing, row i shows the character facing i*360/N degrees on screen
     headings = [i * 360.0 / directions for i in range(directions)]
+    if getattr(cam, "screen_facing", False):
+        headings = [yaw_for_screen_angle(hd, cam.elevation) for hd in headings]
     jobs, keys = [], []
     for an, ms in models.items():
         for fi, m in enumerate(ms):

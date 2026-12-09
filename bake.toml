@@ -20,3 +20,11 @@ ao_rays = 3
 
 [grade]
 saturation = 0.95
+
+# Plain-JavaScript Canvas export, written after every bake:
+# web/sprites.js (sheets as base64, works from file://), web/spritebaker.js, web/demo.html
+[web]
+out = "web"
+embed = true
+include_pos = true
+demo = true
